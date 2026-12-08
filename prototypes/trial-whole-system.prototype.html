@@ -231,7 +231,12 @@ body.save7-look { background: #fff; }
 .nav li a:hover { background: var(--teal-fill); }
 .nav li a.active { background: var(--pink-fill); color: var(--pink-ink); font-weight: 700; }
 .nav li a.dash { font-weight: 700; color: var(--navy); }
-.nav .grp > a { font-weight: 700; color: var(--navy); }
+.nav .grp > a, .nav .grp > .nrow > a { font-weight: 700; color: var(--navy); }
+.nav .nrow { display: flex; align-items: center; }
+.nav .nrow > a { flex: 1; min-width: 0; }
+.nav button.chev { flex: none; border: 0; background: none; padding: 0; margin: 0 2px 0 0; cursor: pointer; font: inherit; font-size: 11px; line-height: 1; }
+.nav button.chev:focus-visible { outline: 2px solid var(--teal); outline-offset: 1px; }
+.nav .closed > .nrow .chev { transform: rotate(-90deg); }
 .nav .chev { margin-left: auto; width: 20px; height: 20px; display: inline-grid; place-items: center; border-radius: 6px; color: #9a9a9a; font-size: 11px; transition: transform .18s; }
 .nav .chev:hover { background: var(--teal-border); color: var(--navy); }
 .nav .closed > a .chev { transform: rotate(-90deg); }
@@ -1259,6 +1264,27 @@ table.ops-t { width: 100%; border-collapse: separate; border-spacing: 0; font-si
 .fin-scope .fin-nav a:active{background:rgba(255,255,255,.14)}
 .fin-scope .fin-nav a.on{background:var(--pink);color:#fff;font-weight:600}
 .fin-scope .fin-nav .pill{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--pink);color:#fff;font-size:10.5px;font-weight:700;display:inline-grid;place-items:center}
+.ops-nav{background:var(--navy);border-radius:16px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:18px}
+.ops-nav .grp{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ops-nav .nav-lbl{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);padding:0 8px 0 4px}
+.ops-nav a{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:500;color:rgba(255,255,255,.82);text-decoration:none;white-space:nowrap;transition:background .15s}
+.ops-nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+.ops-nav a:active{background:rgba(255,255,255,.14)}
+.ops-nav a.on{background:var(--pink);color:#fff;font-weight:600}
+.fin-scope .fin-nav,.ops-nav{display:block;padding:6px 12px}
+.fin-nav .bar-head,.ops-nav .bar-head{display:flex;align-items:center;gap:10px;min-height:36px}
+.fin-nav .bar-title,.ops-nav .bar-title{display:flex;align-items:center;font-size:12.5px;font-weight:600;color:#fff}
+.fin-nav .bar-toggle,.ops-nav .bar-toggle{margin-left:auto;font:inherit;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;cursor:pointer}
+.fin-nav .bar-toggle:hover,.ops-nav .bar-toggle:hover{background:rgba(255,255,255,.12)}
+.fin-nav .bar-toggle:focus-visible,.ops-nav .bar-toggle:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.fin-nav .bar-toggle svg,.ops-nav .bar-toggle svg{width:10px;height:10px;transform:rotate(180deg);transition:transform .18s}
+.fin-nav.closed .bar-toggle svg,.ops-nav.closed .bar-toggle svg{transform:none}
+.fin-nav .bar-fold,.ops-nav .bar-fold{display:grid;grid-template-rows:1fr;transition:grid-template-rows .24s ease}
+.fin-nav.closed .bar-fold,.ops-nav.closed .bar-fold{grid-template-rows:0fr}
+.fin-nav .bar-in,.ops-nav .bar-in{overflow:hidden;min-height:0}
+.fin-nav .bar-body,.ops-nav .bar-body{display:flex;flex-wrap:wrap;gap:8px 22px;padding:4px 0 8px}
+@media (prefers-reduced-motion:reduce){.fin-nav .bar-fold,.ops-nav .bar-fold,.fin-nav .bar-toggle svg,.ops-nav .bar-toggle svg{transition:none}}
+.ops-nav a:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 .fin-scope .fin-nav a.on .pill{background:#fff;color:var(--pink-dark)}
 .fin-scope .fin-why{width:150px!important;padding:5px 10px!important;font-size:12px!important;border-radius:999px!important}
 .fin-scope .row-act{align-items:center;flex-wrap:wrap}
@@ -1468,6 +1494,7 @@ const lands=ids=>{const n=[...new Set(ids)].filter(Boolean).map(nm);return n.len
 const ACT={
  as:d=>{S.me=d.id;S.page=P(d.id).member===false?'signin':'dash';TOAST=null},
  go:d=>{S.page=d.id},
+ fold:d=>{UI.navClosed[d.id]=!UI.navClosed[d.id]},
  toastX:()=>{TOAST=null},
  reset:()=>{S=seed();note('Data reset to the starting state.')},
  // access
@@ -1542,7 +1569,7 @@ const ACT={
 };
 
 /* ---------- view state (not saved) ---------- */
-const UI={uTab:'pending',opsTab:'aps',finTab:'mine',study:null,sFilter:'All',bmBranch:'UCT',room:null};
+const UI={barClosed:{},navClosed:{},navLast:null,uTab:'pending',opsTab:'aps',finTab:'mine',study:null,sFilter:'All',bmBranch:'UCT',room:null};
 
 /* ---------- building blocks, in the confirmed prototypes' vocabulary ---------- */
 function btn(label,act,id,cls='',extra=''){return `<button class="btn sm ${cls}" data-act="${act}" data-id="${esc(id||'')}" ${extra}>${label}</button>`}
@@ -1810,11 +1837,14 @@ function navHTML(pg){
  const a=(k,l,extra='',cls='')=>`<li><a href="#" class="${cls} ${pg===k?'active':''}" data-act="go" data-id="${k}">${l}${extra}</a></li>`;
  const cnt=n=>n?`<span class="cnt">${n}</span>`:'';
  const stMk=k=>{const s=standingOf(m,k);return s==='head'?'<span class="mk-head" style="margin-left:auto">Head</span>':s==='member'?'<span class="mk" style="margin-left:auto"></span>':s==='inactive'?'<span class="mk in" style="margin-left:auto"></span>':s==='pending'?'<span class="mk ask" style="margin-left:auto"></span>':''};
+ const INSIDE={nc:p=>['projects','depts'].includes(p)||/^(project|dept|in):/.test(p),dh:p=>p==='depts'||/^(dept|in):/.test(p),bc:p=>p.startsWith('bmh:'),bm:p=>p.startsWith('bmh:')};
+ if(UI.navLast!==pg){UI.navLast=pg;for(const k in INSIDE)if(INSIDE[k](pg))delete UI.navClosed[k]}
+ const grp=(k,label,to,kids,on)=>{const closed=!!UI.navClosed[k];return `<li class="grp ${closed?'closed':''}"><div class="nrow"><a href="#" class="${on?'active':''}" data-act="go" data-id="${to}">${label}</a><button type="button" class="chev" data-act="fold" data-id="${k}" aria-expanded="${!closed}" aria-label="${closed?'Unfold':'Fold'} ${label}">▾</button></div><ul ${closed?'inert':''}>${kids}</ul></li>`};
  let h=a('dash','Dashboard',cnt(workflow(m).length),'dash')+a('okrs','OKRs Hub')+a('finance','Finance Hub');
  if(seatOrLead(m)) h+=a('ops','Operations Hub');
- h+=`<li class="grp"><a href="#" data-act="go" data-id="projects">National Centre</a><ul>${a('projects','Projects Hub','',pg.startsWith('project:')?'active':'')}<li class="grp"><a href="#" class="${pg==='depts'?'active':''}" data-act="go" data-id="depts">Departments Hub</a><ul>${Object.entries(S.depts).map(([k,d])=>a('dept:'+k,d.name+(d.uc?' <span class="uc-dot">· building</span>':''),stMk(k),(pg==='in:'+k)?'active':'')).join('')}</ul></li></ul></li>`;
+ h+=grp('nc','National Centre','projects',`${a('projects','Projects Hub','',pg.startsWith('project:')?'active':'')}${grp('dh','Departments Hub','depts',Object.entries(S.depts).map(([k,d])=>a('dept:'+k,d.name+(d.uc?' <span class="uc-dot">· building</span>':''),stMk(k),(pg==='in:'+k)?'active':'')).join(''),pg==='depts')}`);
  if(isBMgmt(m)||isNat(m)){const br=isNat(m)?UI.bmBranch:P(m).branch;const nreq=S.accessReqs.filter(x=>x.branch===br&&x.status==='pending').length;
-  h+=`<li class="grp"><a href="#" data-act="go" data-id="bmh:vol">Branch Centre</a><ul><li class="grp"><a href="#" data-act="go" data-id="bmh:vol">Branch Managers</a><ul>${a('bmh:vol','Volunteers',cnt(nreq))}${a('bmh:mous','MOUs')}${a('bmh:events','Events')}${a('bmh:glance',br+' at a glance')}</ul></li></ul></li>`;}
+  h+=grp('bc','Branch Centre','bmh:vol',grp('bm','Branch Managers','bmh:vol',a('bmh:vol','Volunteers',cnt(nreq))+a('bmh:mous','MOUs')+a('bmh:events','Events')+a('bmh:glance',br+' at a glance')));}
  if(isNat(m)) h+=a('users','Users',cnt(S.accessReqs.filter(x=>x.status==='pending'&&!x.branch).length));
  return h;
 }
@@ -2655,12 +2685,22 @@ function opsApTable(m){
   <td>${a.done||a.cancelled?'':opsSw(a.sa?[opsB('Tick done','apDone',a.id,'','go'),opsB('Cancel','apCancel',a.id,'','bad')]:[opsB('Tick done','mApDone',a.id,'','go')])}</td></tr>`).join('')||`<tr><td colspan="6" class="muted small">Nothing here.</td></tr>`}</tbody></table>`)}`;
 }
 
+/* The navy page bar both the Finance Hub and the Operations Hub open with. A head row always shows the hub and the
+   page you are on, with a Hide pages / Show pages button; folded, only the head row is left. */
+const BAR_CHEV='<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg>';
+function barHTML(k,cls,aria,title,cur,body){const c=!!UI.barClosed[k];
+ return `<nav class="${cls} ${c?'closed':''}" aria-label="${aria}"><div class="bar-head"><span class="bar-title"><span class="nav-lbl">${title}</span>${esc(cur)}</span><button type="button" class="bar-toggle" data-act="barFold" data-id="${k}" aria-expanded="${!c}"><b>${c?'Show pages':'Hide pages'}</b>${BAR_CHEV}</button></div><div class="bar-fold"><div class="bar-in"><div class="bar-body" ${c?'inert':''}>${body}</div></div></div></nav>`}
+/* folds in place so it can animate, and skips the full redraw */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="barFold"]');if(!b)return;e.preventDefault();e.stopPropagation();
+ const nav=b.closest('nav'),c=!nav.classList.contains('closed');UI.barClosed[b.dataset.id]=c;nav.classList.toggle('closed',c);
+ b.setAttribute('aria-expanded',String(!c));b.querySelector('b').textContent=c?'Show pages':'Hide pages';nav.querySelector('.bar-body').toggleAttribute('inert',c)},true);
+
 /* ======================= the page ======================= */
 function pgOps(){
  const m=S.me;
  const tabs=[opsTracker(m)&&['vols','Volunteers'],['branches','Branches'],['events','Events'],['sops','SOPs'],['compliance','Compliance']].filter(Boolean);
  const t=tabs.some(x=>x[0]===UI.opsTab)?UI.opsTab:tabs[0][0];
- let h=opsHead(m)+`<div class="tabs" role="tablist" style="margin-bottom:18px">${tabs.map(([k,l])=>opsTab(t===k,'opsTab',k,l)).join('')}</div>`;
+ let h=opsHead(m)+barHTML('ops','ops-nav','Operations Hub pages','Operations Hub',tabs.find(x=>x[0]===t)[1],`<div class="grp"><span class="nav-lbl">Operations</span>${tabs.map(([k,l])=>`<a href="#" class="${t===k?'on':''}" data-act="opsTab" data-id="${k}" ${t===k?'aria-current="page"':''}>${l}</a>`).join('')}</div>`);
  h+=({vols:opsVols,branches:opsBranches,events:opsEvents,sops:opsSops,compliance:opsCompliance})[t](m);
  return `<div class="ops">${h}</div>`;
 }
@@ -3482,7 +3522,7 @@ function pgFinance(){
  const pg=nav.all.includes(UI.finPg)?UI.finPg:(books?'overview':'mfuel');UI.finCur=pg;
  const [eb,ti,sub,qa,qk]=FIN_PAGES[pg];
  const link=([k,l,n])=>`<a href="#" class="${k===pg?'on':''}" data-act="finPg" data-id="${k}" ${k===pg?'aria-current="page"':''}>${esc(l)}${n?`<span class="pill">${n}</span>`:''}</a>`;
- const sn=`<nav class="fin-nav" aria-label="Finance Hub pages">${nav.fin.length?`<div class="grp"><span class="nav-lbl">Finance</span>${nav.fin.map(link).join('')}</div>`:''}<div class="grp"><span class="nav-lbl">Your money</span>${nav.money.map(link).join('')}</div></nav>`;
+ const sn=barHTML('finance','fin-nav','Finance Hub pages','Finance Hub',nav.fin.concat(nav.money).find(x=>x[0]===pg)[1],`${nav.fin.length?`<div class="grp"><span class="nav-lbl">Finance</span>${nav.fin.map(link).join('')}</div>`:''}<div class="grp"><span class="nav-lbl">Your money</span>${nav.money.map(link).join('')}</div>`);
  const showQA=books||!['overview','finance','s18a','settings','claude','assets'].includes(pg);
  const period=FIN_NO_PERIOD.includes(pg)?'':`<div class="seg" role="group" aria-label="Period">${['1','3','6','12','0'].map(p=>`<button type="button" class="${p===UI.finPeriod?'on':''}" data-act="finPeriod" data-id="${p}" ${p==='0'?'title="Everything on record, from the first entry to today"':''}>${p==='0'?'Life':p+'M'}</button>`).join('')}</div>`;
  const top=`<header class="top"><div><div class="eyebrow">${eb}</div><h1>${ti}</h1><div class="sub">${sub}</div></div><div class="top-actions">${period}${showQA?`<button class="btn btn-p" type="button" data-act="finOpen" data-id="${qk}">${FIC.plus}<span>${qa}</span></button>`:''}</div></header>`;
