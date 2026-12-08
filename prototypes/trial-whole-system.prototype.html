@@ -1350,6 +1350,29 @@ table.ops-t { width: 100%; border-collapse: separate; border-spacing: 0; font-si
 .fin-scope .fin-pair{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
 .fin-scope .row-act .fin-why{width:124px!important}
 
+/* ===== Sign-in hand-off: a whole screen between signing in and the Dashboard (loading prototype, option B) ===== */
+.ho{position:fixed;inset:0;z-index:9999;background:#fff;display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;transition:opacity .35s}
+.ho.leave{opacity:0;pointer-events:none}
+.ho::before{content:'';position:absolute;top:-22vw;right:-16vw;width:52vw;height:52vw;border-radius:50%;background:var(--mint)}
+.ho::after{content:'';position:absolute;bottom:-20vw;left:-12vw;width:38vw;height:38vw;border-radius:50%;background:var(--pink-fill)}
+.ho>div{position:relative;z-index:1}
+.ho .wm{font-weight:700;font-size:22px;color:var(--navy);margin-bottom:26px}.ho .wm b{color:var(--pink)}
+.ho-ring{position:relative;width:112px;height:112px;margin:0 auto 22px;display:grid;place-items:center}
+.ho-ring svg{position:absolute;inset:0}
+.ho-bg{fill:none;stroke:var(--teal-border);stroke-width:5}
+.ho-fg{fill:none;stroke:var(--teal);stroke-width:5;stroke-linecap:round;stroke-dasharray:90 400;transform-origin:50% 50%;animation:ho-spin 1.1s linear infinite}
+.ho.ok .ho-fg{animation:none;stroke-dasharray:340 400}
+@keyframes ho-spin{to{transform:rotate(360deg)}}
+.ho-av{width:76px;height:76px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:26px;display:grid;place-items:center}
+.ho-kick{font-size:13px;font-weight:600;color:var(--pink-ink);margin:0 0 6px}
+.ho h1{margin:0 0 4px;font-size:38px;font-weight:700;color:var(--navy);line-height:1.15;letter-spacing:-.01em}.ho h1 .dot{color:var(--pink)}
+.ho-sub{font-size:14px;margin:0 0 22px}
+.ho-steps{display:flex;gap:8px;justify-content:center;font-size:12px;color:#8a8a8a}
+.ho-steps span{opacity:.45;transition:opacity .3s}.ho-steps .on{opacity:1;color:var(--navy);font-weight:600}.ho-steps .done{opacity:1;color:var(--teal-ink)}.ho-steps .done::before{content:'✓ '}
+.ho-prog{width:260px;height:5px;border-radius:99px;background:var(--teal-border);margin:16px auto 0;overflow:hidden}
+.ho-prog i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px;animation:ho-fill 2.4s cubic-bezier(.4,.1,.2,1) forwards}
+@keyframes ho-fill{to{width:100%}}
+@media (prefers-reduced-motion:reduce){.ho-fg{animation:none;stroke-dasharray:200 400}.ho-prog i{animation:none;width:100%}.ho{transition:none}}
 </style>
 </head>
 <body class="save7-look">
@@ -3659,6 +3682,22 @@ Object.assign(ACT,{
 
 render();
 
+/* ===== Sign-in hand-off (loading prototype, option B): the seat is the headline while the Dashboard loads ===== */
+(function(){
+ const asOrig=ACT.as; let tm=[];
+ function hand(m){
+  document.querySelector('.ho')?.remove(); tm.forEach(clearTimeout); tm=[];
+  const p=P(m), steps=['Checking your seat','Opening your hubs','Almost there'];
+  const el=document.createElement('div'); el.className='ho'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite');
+  el.innerHTML=`<div><div class="wm">Save7 <b>OS</b></div><div class="ho-ring"><svg viewBox="0 0 112 112" aria-hidden="true"><circle class="ho-bg" cx="56" cy="56" r="52"/><circle class="ho-fg" cx="56" cy="56" r="52"/></svg><div class="ho-av">${esc(initials(m))}</div></div><p class="ho-kick">Signing you in as</p><h1>${esc(seatText(m))}<span class="dot">.</span></h1><p class="ho-sub">${esc(p.name)}${p.branch?' · '+esc(p.branch):''}</p><div class="ho-steps">${steps.map(s=>`<span>${s}</span>`).join('')}</div><div class="ho-prog"><i></i></div></div>`;
+  document.body.appendChild(el);
+  const sp=[...el.querySelectorAll('.ho-steps span')], mark=i=>sp.forEach((s,j)=>{s.className=j<i?'done':j===i?'on':''});
+  const done=()=>{tm.forEach(clearTimeout); el.classList.add('leave'); setTimeout(()=>el.remove(),400)};
+  mark(0); tm.push(setTimeout(()=>mark(1),800),setTimeout(()=>mark(2),1600),setTimeout(()=>{mark(3);el.classList.add('ok');el.querySelector('.ho-kick').textContent='Welcome'},2400),setTimeout(done,2800));
+  el.addEventListener('click',done);
+ }
+ ACT.as=function(d){asOrig(d); if(P(d.id).member!==false) hand(d.id)};
+})();
 </script>
 </body>
 </html>
