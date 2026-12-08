@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE — Loading state that shows your seat: three options</title>
+<!--
+  PROTOTYPE, throwaway. The grey "Placeholder page content" blocks in the hub-collapse prototype are replaced
+  by what the real page would show while it loads: the SEAT the person signed in with, plus a loading animation.
+    A  In the page      — the shell is up; the page body holds a seat banner and shimmering bars.
+    B  Sign-in hand-off — a full screen right after sign-in: avatar ring spins, the seat is the headline.
+    C  Hubs assembling  — the shell is up, the seat card sits in the middle, and the sidebar fills in only the
+                          hubs this seat can open, one by one.
+  Pick a seat at the top to see how it reads for each; "Replay" runs the load again. Reduced-motion users get
+  a still seat card with the steps ticking over, no movement.
+-->
+<style>
+/* ==========================================================================
+   SAVE7 LOOK — the visual vocabulary every prototype on the Nerve Centre map
+   shares. Taken from the KEPSA presentation ("KEPSA Slides - SANS"), which the
+   user gave on 2026-10-07 as the design direction for the OS and all prototypes.
+
+   Colours were sampled from the rendered PDF, not guessed. Typeface is
+   Montserrat (embedded in the deck: Regular, Medium, SemiBold, Bold, italics).
+
+   Use it: paste this file into a prototype's <style> block and put
+   class="save7-look" on <body>. A prototype is inlined rather than linked so it
+   opens by double-click and survives being emailed; this file is the one source
+   the copies are taken from.
+
+   TWO EXTENSIONS beyond what the deck shows, both for small text:
+   --teal-ink and --pink-ink are darker twins of the brand teal and pink. The
+   brand values are fine for titles, fills and shapes (as the deck uses them) but
+   fall below readable contrast as small body text on white.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,500&display=swap');
+
+:root {
+  /* brand */
+  --navy: #0C173B;
+  --teal: #00B7B5;
+  --pink: #ED186B;
+  --amber: #FFC550;          /* connectors, pins, third-in-sequence — never a main colour */
+  --ink: #585858;            /* body text */
+
+  /* tints (card borders, fills, blobs) */
+  --teal-border: #E6F7F7;
+  --teal-fill: #F4FBFB;
+  --mint: #F3FBFB;
+  --pink-border: #FCE8F0;
+  --pink-fill: #FFF5F7;
+  --pink-head: #FCDCE8;
+  --amber-fill: #FFF6DD;     /* derived from the amber, for flag callouts */
+
+  /* small-text twins (extension — see header) */
+  --teal-ink: #007F7D;
+  --pink-ink: #C70F58;
+  --amber-ink: #8A5B00;
+
+  --radius: 20px;
+  --radius-sm: 12px;
+  --font: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+.save7-look {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: #fff;
+}
+
+/* ---- the two backdrop blobs: pale mint top-right, pale pink bottom-left ---- */
+.save7-look::before,
+.save7-look::after {
+  content: '';
+  position: fixed;
+  border-radius: 50%;
+  z-index: -1;
+  pointer-events: none;
+}
+.save7-look::before { top: -22vw; right: -16vw; width: 52vw; height: 52vw; background: var(--mint); }
+.save7-look::after  { bottom: -20vw; left: -12vw; width: 38vw; height: 38vw; background: var(--pink-fill); }
+
+/* ---- the two-circle motif: big teal, smaller pink, overlapping ---- */
+.circles { position: relative; width: 104px; height: 96px; flex: none; }
+.circles::before,
+.circles::after { content: ''; position: absolute; border-radius: 50%; }
+.circles::before { top: 0; right: 0; width: 72px; height: 72px; background: var(--teal); }
+.circles::after  { bottom: 0; left: 6px; width: 44px; height: 44px; background: var(--pink); }
+
+/* ---- type ---- */
+.eyebrow { margin: 0 0 4px; font-weight: 600; font-size: 13px; color: var(--pink-ink); }
+.eyebrow.teal { color: var(--teal-ink); }
+.title { margin: 0; font-weight: 700; color: var(--navy); line-height: 1.15; letter-spacing: -0.01em; }
+.title .dot { color: var(--pink); }
+.title .accent { color: var(--teal); }
+h1.title { font-size: 40px; }
+h2.title { font-size: 26px; }
+h3.title { font-size: 18px; }
+.lede { color: var(--ink); font-size: 15px; max-width: 70ch; }
+.strong { font-weight: 700; color: var(--navy); }
+.muted { color: #8a8a8a; }
+.mono { font-variant-numeric: tabular-nums; }
+
+/* ---- cards: white, large radius, hairline tinted border; alternate teal/pink ---- */
+.card {
+  background: #fff;
+  border: 1.5px solid var(--teal-border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+}
+.card.pink { border-color: var(--pink-border); }
+.card.tint-teal { background: var(--teal-fill); }
+.card.tint-pink { background: var(--pink-fill); }
+.card-label { margin: 0 0 10px; font-weight: 700; font-size: 15px; color: var(--navy); }
+
+/* ---- number pills ("01", "BARRIER 01") ---- */
+.num {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--teal);
+  color: #fff;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.num.pink { background: var(--pink); }
+.num.amber { background: var(--amber); color: var(--navy); }
+
+/* ---- buttons: outlined teal pill; pink for the primary ---- */
+.btn {
+  font: 600 13px var(--font);
+  color: var(--navy);
+  background: #fff;
+  border: 1.5px solid var(--teal);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.btn:hover { background: var(--teal-fill); }
+.btn.primary { background: var(--pink); border-color: var(--pink); color: #fff; font-weight: 700; }
+.btn.primary:hover { background: #d4125d; }
+.btn.quiet { border-color: transparent; color: var(--ink); }
+.btn.quiet:hover { background: var(--teal-fill); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn:focus-visible, .tab:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+/* ---- status chips: small, pale ---- */
+.chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--teal-border);
+  color: var(--teal-ink);
+  white-space: nowrap;
+}
+.chip.pink { background: var(--pink-border); color: var(--pink-ink); }
+.chip.amber { background: #FFEFC2; color: var(--amber-ink); }
+.chip.grey { background: #F1F1F3; color: #666; }
+
+/* ---- tabs: pill row, active in pink ---- */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab {
+  font: 600 13px var(--font);
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--teal-border);
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+.tab:hover { background: var(--teal-fill); }
+.tab[aria-selected="true"] { background: var(--pink-fill); border-color: var(--pink); color: var(--pink-ink); }
+
+/* ---- form controls ---- */
+input[type="text"], select {
+  font: 500 13px var(--font);
+  color: var(--navy);
+  background: #fff;
+  border: 1.5px solid var(--teal-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+input[type="text"]::placeholder { color: #a5a5a5; }
+
+/* ---- labelled field rows ---- */
+.fields { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.fields dt { font-weight: 600; font-size: 12px; color: #8a8a8a; align-self: center; }
+.fields dd { margin: 0; color: var(--navy); font-weight: 600; }
+
+/* ---- timeline bar: alternating teal and pink segments, amber pin on the current one ---- */
+.bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+.bar > i { flex: 1; background: var(--teal); }
+.bar > i:nth-child(even) { background: var(--pink); }
+.bar > i.todo { opacity: 0.22; }
+
+/* ---- callout: amber, for open questions the user should react to ---- */
+.flag {
+  background: var(--amber-fill);
+  border: 1.5px solid #FFE7A8;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: #5a4300;
+}
+.flag b { color: var(--amber-ink); }
+
+/* ---- logo ---- */
+.logo { display: block; height: 22px; width: auto; }
+
+/* ===== this prototype ===== */
+.wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }
+.hd .title { font-size: 30px; margin-bottom: 6px; }
+.hd p { margin: 0 0 16px; font-size: 14px; max-width: 760px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.bar .k { font-size: 12px; font-weight: 600; color: var(--navy); margin-right: 2px; }
+.bar select { font: inherit; font-size: 13px; padding: 8px 12px; border-radius: 10px; border: 1px solid #d8dbe0; background: #fff; color: var(--navy); }
+.bar .sp { flex: 1; }
+.pill { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 99px; border: 1px solid #d8dbe0; background: #fff; color: var(--navy); cursor: pointer; }
+.pill[aria-pressed="true"] { background: var(--pink-fill); border-color: var(--pink); color: var(--pink-ink); }
+.pill.go { background: var(--navy); color: #fff; border-color: var(--navy); }
+.say { margin: 0 0 12px; font-size: 13px; max-width: 820px; }
+.frame { position: relative; height: 560px; border: 1px solid #e3e6ea; border-radius: 18px; background: #fff; overflow: hidden; display: grid; grid-template-columns: 232px 1fr; }
+.frame.out { grid-template-columns: 1fr; }
+
+/* shell */
+.n-side { background: var(--navy); color: #fff; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+.wm { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; padding: 0 8px 14px; }
+.wm b { color: var(--pink); }
+.n-side .it { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 13px; font-weight: 500; color: #cfd4e6; }
+.n-side .it i { width: 8px; height: 8px; border-radius: 50%; background: #3a4670; flex: none; }
+.n-side .it.on { background: rgba(255,255,255,.1); color: #fff; }
+.n-side .it.on i { background: var(--teal); }
+.n-side .it.in { animation: slidein .45s cubic-bezier(.22,.8,.3,1) both; }
+.n-side .it.ghost { opacity: .35; }
+.n-side .it.ghost span { height: 8px; width: 90px; border-radius: 99px; background: #3a4670; }
+@keyframes slidein { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
+.n-main { padding: 22px 28px; overflow: hidden; position: relative; }
+.crumb { font-size: 12px; color: #8a8a8a; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+.crumb b { color: var(--navy); }
+.me { display: flex; align-items: center; gap: 10px; }
+.me .who { text-align: right; font-size: 12px; line-height: 1.3; }
+.me .who b { display: block; color: var(--navy); }
+.av { width: 34px; height: 34px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 700; font-size: 13px; display: grid; place-items: center; flex: none; }
+.av.lg { width: 76px; height: 76px; font-size: 26px; }
+
+/* seat chip + skeleton shimmer */
+.seat { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 99px; background: var(--pink-fill); border: 1px solid var(--pink-border); color: var(--pink-ink); font-weight: 600; font-size: 13px; }
+.seat .live { width: 8px; height: 8px; border-radius: 50%; background: var(--pink); animation: pulse 1.2s ease-in-out infinite; }
+.ready .seat .live { animation: none; background: var(--teal); }
+@keyframes pulse { 0%,100% { transform: scale(.7); opacity: .5; } 50% { transform: scale(1.15); opacity: 1; } }
+.banner { border-radius: 16px; background: var(--navy); color: #fff; padding: 22px 24px; margin-bottom: 14px; position: relative; overflow: hidden; }
+.banner .eyebrow { color: var(--amber); }
+.banner h2 { margin: 0 0 4px; font-size: 26px; color: #fff; }
+.banner p { margin: 0; font-size: 13px; color: #cfd4e6; }
+.banner .bar2 { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--teal); width: 0; }
+.run .banner .bar2 { animation: fill var(--dur) cubic-bezier(.4,.1,.2,1) forwards; }
+.ready .banner .bar2 { width: 100%; }
+@keyframes fill { to { width: 100%; } }
+.sk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+.sk { border-radius: 14px; background: #F6F7F9; min-height: 74px; padding: 14px; position: relative; overflow: hidden; }
+.sk i { display: block; height: 8px; border-radius: 99px; background: #E4E7EC; margin-bottom: 10px; }
+.sk i:nth-child(1) { width: 40%; } .sk i:nth-child(2) { width: 65%; height: 14px; }
+.sk.big { min-height: 120px; }
+.sk-two { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.run .sk::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.75) 50%, transparent 80%); transform: translateX(-100%); animation: shim 1.4s linear infinite; }
+@keyframes shim { to { transform: translateX(100%); } }
+.ready .sk i { background: var(--teal-border); }
+
+/* B: full-screen hand-off */
+.hand { display: grid; place-items: center; text-align: center; padding: 20px; }
+.hand .wm { color: var(--navy); padding: 0 0 26px; font-size: 22px; }
+.ringbox { position: relative; width: 112px; height: 112px; margin: 0 auto 22px; display: grid; place-items: center; }
+.ringbox svg { position: absolute; inset: 0; }
+.ring-bg { fill: none; stroke: var(--teal-border); stroke-width: 5; }
+.ring-fg { fill: none; stroke: var(--teal); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 90 400; transform-origin: 50% 50%; }
+.run .ring-fg { animation: spin 1.1s linear infinite; }
+.ready .ring-fg { stroke-dasharray: 340 400; stroke: var(--teal); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hand .kick { font-size: 13px; font-weight: 600; color: var(--pink-ink); margin: 0 0 6px; }
+.hand h1 { margin: 0 0 4px; font-size: 38px; }
+.hand .sub { font-size: 14px; margin: 0 0 22px; }
+.steps { display: flex; gap: 6px; justify-content: center; font-size: 12px; color: #8a8a8a; min-height: 20px; }
+.steps span { opacity: .45; transition: opacity .3s; }
+.steps span.on { opacity: 1; color: var(--navy); font-weight: 600; }
+.steps span.done { opacity: 1; color: var(--teal-ink); }
+.steps span.done::before { content: '✓ '; }
+.progress { width: 260px; height: 5px; border-radius: 99px; background: var(--teal-border); margin: 16px auto 0; overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: var(--teal); border-radius: 99px; }
+.run .progress i { animation: fill var(--dur) cubic-bezier(.4,.1,.2,1) forwards; }
+.ready .progress i { width: 100%; }
+
+/* C: assembling */
+.cardc { max-width: 420px; margin: 48px auto 0; text-align: center; border: 1px solid var(--teal-border); background: var(--teal-fill); border-radius: 20px; padding: 28px 26px; }
+.cardc h2 { margin: 12px 0 4px; font-size: 24px; }
+.cardc p { margin: 0; font-size: 13px; }
+.dots { display: inline-flex; gap: 6px; margin-top: 16px; height: 10px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); opacity: .35; }
+.run .dots i { animation: bounce 1s ease-in-out infinite; }
+.run .dots i:nth-child(2) { animation-delay: .15s; } .run .dots i:nth-child(3) { animation-delay: .3s; }
+.ready .dots { display: none; }
+@keyframes bounce { 0%,60%,100% { transform: none; opacity: .35; } 30% { transform: translateY(-6px); opacity: 1; } }
+.cardc .enter { display: none; margin-top: 16px; font: inherit; font-weight: 600; font-size: 13px; padding: 9px 18px; border-radius: 99px; border: 0; background: var(--pink); color: #fff; }
+.ready .cardc .enter { display: inline-block; animation: slidein .4s both; }
+.note { margin-top: 14px; font-size: 11.5px; color: #8a8a8a; max-width: 820px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seat .live, .run .banner .bar2, .run .sk::after, .run .ring-fg, .run .dots i, .run .progress i, .n-side .it.in { animation: none; }
+  .run .ring-fg { stroke-dasharray: 200 400; }
+  .run .dots i { opacity: 1; }
+}
+</style>
+</head>
+<body class="save7-look">
+<div class="wrap">
+  <div class="hd">
+    <p class="eyebrow">Prototype · whole-system trial, loading state only</p>
+    <h1 class="title">Loading, with your seat on it<span class="dot">.</span></h1>
+    <p>The grey “Placeholder page content” is replaced by what the page really knows the moment you sign in: the seat you hold. Three ways to show it, with a loading animation. The people are made up.</p>
+  </div>
+  <div class="bar" id="bar"></div>
+  <p class="say" id="say"></p>
+  <div class="frame" id="frame"></div>
+  <p class="note">The load here is a fixed 3 seconds so you can watch it. In the real thing the animation ends when the page is ready, and the seat shows from the first frame because it comes with the sign-in.</p>
+</div>
+<script>
+const DUR = 3000;
+const PEOPLE = [
+  { n: 'Thandi Mokoena', seat: 'Head of Tech', br: null, hubs: ['Dashboard','OKRs','National Centre'] },
+  { n: 'Sipho Dlamini', seat: 'Branch Manager', br: 'UCT', hubs: ['Dashboard','OKRs','Branch Centre','Users'] },
+  { n: 'Aisha Patel', seat: 'National Exco (CFO)', br: null, hubs: ['Dashboard','OKRs','Finance','Operations','National Centre','Branch Centre','Users'] },
+  { n: 'Lerato Nkosi', seat: 'Finance Manager', br: 'Wits', hubs: ['Dashboard','OKRs','Finance','Branch Centre'] },
+  { n: 'Jordan Smith', seat: 'Project Lead', br: 'UJ', hubs: ['Dashboard','OKRs','National Centre'] },
+  { n: 'Nomsa Khumalo', seat: 'General Liaison', br: null, hubs: ['Dashboard','OKRs','National Centre','Users'] },
+  { n: 'Ayanda Zulu', seat: 'Volunteer', br: 'UP', hubs: ['Dashboard','OKRs'] }
+];
+const OPT = {
+  A: ['A · In the page', 'The shell is already up. The page body opens with a navy seat banner whose bottom edge fills as it loads, and the cards beneath shimmer. Least change from today: only the placeholder blocks are replaced.'],
+  B: ['B · Sign-in hand-off', 'A whole screen between the Sign-in page and the Dashboard. The ring around your initials turns, the seat is the headline, three steps tick over. Good if the first load is slow, since nothing half-built shows.'],
+  C: ['C · Hubs assembling', 'The shell is up and the sidebar starts empty, then fills with only the hubs this seat can open. It tells the person what their seat gives them while they wait. Try National Exco against Volunteer.']
+};
+const S = { opt: 'A', who: 0 };
+let timers = [];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ini = n => n.split(' ').map(w => w[0]).join('');
+const seatLine = p => p.seat + (p.br ? ' · ' + p.br : '');
+const $ = id => document.getElementById(id);
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+
+function shell(p, side, body) {
+  return `<aside class="n-side"><div class="wm">Save7 <b>OS</b></div>${side}</aside>
+  <main class="n-main"><div class="crumb"><span>Save7 OS / <b>Dashboard</b></span><div class="me"><div class="who"><b>${esc(p.n)}</b>${esc(seatLine(p))}</div><div class="av">${ini(p.n)}</div></div></div>${body}</main>`;
+}
+const sideAll = p => p.hubs.map((h, i) => `<div class="it ${i ? '' : 'on'}"><i></i>${h}</div>`).join('');
+const ghosts = '<div class="it ghost"><i></i><span></span></div>'.repeat(5);
+
+function draw() {
+  timers.forEach(clearTimeout); timers = [];
+  const p = PEOPLE[S.who], f = $('frame');
+  $('say').textContent = OPT[S.opt][1];
+  $('bar').innerHTML = '<span class="k">Option</span>' + Object.entries(OPT).map(([k, o]) => `<button class="pill" aria-pressed="${S.opt === k}" data-opt="${k}">${o[0]}</button>`).join('')
+    + '<span class="k" style="margin-left:14px">Signing in as</span><select id="who">' + PEOPLE.map((q, i) => `<option value="${i}" ${i === S.who ? 'selected' : ''}>${esc(q.n)} — ${esc(seatLine(q))}</option>`).join('') + '</select><span class="sp"></span><button class="pill go" data-replay="1">↻ Replay</button>';
+  f.style.setProperty('--dur', DUR + 'ms');
+  f.className = 'frame run';
+  const ready = () => { f.classList.remove('run'); f.classList.add('ready'); };
+
+  if (S.opt === 'A') {
+    f.innerHTML = shell(p, sideAll(p), `<div class="banner"><p class="eyebrow">Signed in</p><h2>${esc(p.seat)}${p.br ? ' · ' + esc(p.br) : ''}</h2><p>Opening your Dashboard…</p><div class="bar2"></div></div>
+      <div class="sk-grid">${'<div class="sk"><i></i><i></i></div>'.repeat(4)}</div><div class="sk-two"><div class="sk big"><i></i><i></i></div><div class="sk big"><i></i><i></i></div></div>`);
+    later(() => { ready(); f.querySelector('.banner p:not(.eyebrow)').textContent = 'Your Dashboard is ready.'; }, DUR);
+  }
+  if (S.opt === 'B') {
+    f.classList.add('out');
+    const st = ['Checking your seat', 'Opening your hubs', 'Almost there'];
+    f.innerHTML = `<div class="hand"><div><div class="wm">Save7 <b>OS</b></div>
+      <div class="ringbox"><svg viewBox="0 0 112 112"><circle class="ring-bg" cx="56" cy="56" r="52"/><circle class="ring-fg" cx="56" cy="56" r="52"/></svg><div class="av lg">${ini(p.n)}</div></div>
+      <p class="kick">Signing you in as</p><h1 class="title">${esc(p.seat)}<span class="dot">.</span></h1><p class="sub">${esc(p.n)}${p.br ? ' · ' + esc(p.br) : ''}</p>
+      <div class="steps">${st.map(s => `<span>${s}</span>`).join('')}</div><div class="progress"><i></i></div></div></div>`;
+    const sp = [...f.querySelectorAll('.steps span')];
+    const mark = i => sp.forEach((s, j) => { s.className = j < i ? 'done' : j === i ? 'on' : ''; });
+    mark(0); later(() => mark(1), DUR * .33); later(() => mark(2), DUR * .66);
+    later(() => { ready(); mark(3); f.querySelector('.kick').textContent = 'Welcome'; }, DUR);
+  }
+  if (S.opt === 'C') {
+    f.innerHTML = shell(p, `<div class="it on in"><i></i>Dashboard</div>${ghosts}`, `<div class="cardc"><div class="seat"><span class="live"></span>${esc(p.seat)}${p.br ? ' · ' + esc(p.br) : ''}</div>
+      <h2 class="title">Setting up your hubs</h2><p id="cc">${p.hubs.length} for this seat</p><div class="dots"><i></i><i></i><i></i></div><br><button class="enter">Open Dashboard</button></div>
+      <div class="sk-grid" style="margin-top:26px;opacity:.6">${'<div class="sk"><i></i><i></i></div>'.repeat(4)}</div>`);
+    const side = f.querySelector('.n-side');
+    later(() => side.querySelectorAll('.ghost').forEach(g => g.remove()), 350);
+    p.hubs.slice(1).forEach((h, i) => later(() => { const d = document.createElement('div'); d.className = 'it in'; d.innerHTML = `<i></i>${h}`; side.appendChild(d); }, 450 + i * (DUR - 900) / Math.max(1, p.hubs.length - 1)));
+    later(() => { ready(); f.querySelector('h2').textContent = 'You’re in'; $('cc').textContent = 'Your seat opens ' + p.hubs.length + (p.hubs.length === 1 ? ' hub.' : ' hubs.'); }, DUR);
+  }
+}
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-opt]'); if (o) { S.opt = o.dataset.opt; draw(); }
+  if (e.target.closest('[data-replay]')) draw();
+});
+document.addEventListener('change', e => { if (e.target.id === 'who') { S.who = +e.target.value; draw(); } });
+draw();
+</script>
+</body>
+</html>
